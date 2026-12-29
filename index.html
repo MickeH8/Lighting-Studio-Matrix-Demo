@@ -48,39 +48,105 @@ tbody th button{display:flex;align-items:center;gap:9px;padding:8px 4px;line-hei
 .draft-chip{color:var(--accent);font-weight:700}
 .period-picker{display:none}
 .legend{font-size:.77rem}
-@media(max-width:680px){
- main{padding-bottom:115px}
- .period-picker{display:grid;gap:5px;margin:12px 0 5px}
- .period-picker .period-options{display:grid;grid-template-columns:repeat(var(--periods),minmax(0,1fr));gap:4px}
- .period-options button{padding:6px 2px;font-size:.78rem;min-height:44px;white-space:normal}
- .period-options button small{display:block;font-size:.68rem}
- .period-options button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft);border-color:var(--accent);font-weight:700}
- .period-other{display:none}
- table{border-spacing:4px}
- th:first-child{width:38%;min-width:0}
- tbody th button{gap:5px;font-size:.85rem;padding:4px 0}
- .lamp-icon{width:24px;height:24px}
- .lamp-icon svg{width:16px;height:16px}
- .lamp-name small{font-size:.67rem}
- .cell,.cell.light,.cell.restore,.cell.scene{min-height:111px;padding:8px;gap:5px;font-size:.79rem}
- .cell[data-dirty=true]{padding:7px}
- .cell-details{font-size:.72rem}
- .cell-source{font-size:.7rem}
+
+/* Overview never removes columns. Details are an explicit, independent view. */
+.view-switch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 3px}
+.view-switch .seg{margin:0;gap:2px;flex-shrink:0}
+.view-switch .seg button{padding:7px 10px;font-size:.81rem;min-height:40px}
+.view-switch .seg button span{margin-right:4px}
+.period-picker{display:none;gap:5px;margin:10px 0 5px}
+[data-view=detail] .period-picker{display:grid}
+.period-picker .period-options{display:grid;grid-template-columns:repeat(var(--periods),minmax(0,1fr));gap:4px}
+.period-options button{padding:6px 2px;font-size:.82rem;min-height:44px}
+.period-options button small{display:block;font-size:.69rem}
+.period-options button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.tablewrap{container-type:inline-size;overflow:visible}
+#matrix th:first-child{width:clamp(145px,23%,240px)}
+#matrix .cell{height:100%;outline-offset:-2px}
+#matrix td{vertical-align:top}
+#matrix .short-action,#matrix .source-short,#matrix .draft-short{display:none}
+#matrix .color-value{min-width:0;overflow-wrap:anywhere}
+#matrix .cell-details span{min-width:0}
+#matrix .cell-source{min-width:0}
+[data-view=detail] #matrix th:first-child{width:38%}
+[data-view=detail] #matrix .cell{min-height:100px}
+.legend .compact-key{display:none;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+/* Container queries respond to the actual matrix width, not device type. */
+@container(max-width:780px){
+ [data-view=compact] #matrix{border-spacing:4px}
+ [data-view=compact] #matrix th:first-child{width:clamp(112px,22%,165px)}
+ [data-view=compact] #matrix .cell{min-height:106px;padding:6px;gap:4px}
+ [data-view=compact] #matrix .cell[data-dirty=true]{padding:5px}
+ [data-view=compact] #matrix .cell-main{gap:4px}
+ [data-view=compact] #matrix .action-icon{width:20px;height:20px;font-size:.9rem}
+ [data-view=compact] #matrix .cell-details span[data-secondary=true]{display:none}
+ [data-view=compact] #matrix .level-line{font-size:.82rem;gap:4px}
+ [data-view=compact] #matrix .source-chip{padding:1px 3px}
 }
-@media(max-width:360px){.lamp-icon{display:none}.brand .tag{display:block;width:max-content;margin-top:3px}.bottom-inner{flex-wrap:wrap}.bottom-inner #status{flex-basis:100%}.bottom-inner button{flex:1}.period-options button{font-size:.73rem}}
+@container(max-width:515px){
+ [data-view=compact] #matrix{border-spacing:2px}
+ [data-view=compact] #matrix th:first-child{width:25%}
+ [data-view=compact] #matrix thead th{font-size:clamp(.65rem,2.4cqw,.83rem);padding:4px 0;font-weight:700}
+ [data-view=compact] #matrix thead th small{font-size:.62rem}
+ [data-view=compact] #matrix tbody th button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:3px 1px;font-size:.73rem;line-height:1.15}
+ [data-view=compact] #matrix .lamp-icon{display:grid;width:21px;height:21px}
+ [data-view=compact] #matrix .lamp-icon svg{width:15px;height:15px}
+ [data-view=compact] #matrix .lamp-name small{display:none}
+ [data-view=compact] #matrix .cell{min-height:83px;padding:4px 1px;align-items:center;text-align:center;gap:3px;line-height:1.12}
+ [data-view=compact] #matrix .cell[data-dirty=true]{padding:3px 0}
+ [data-view=compact] #matrix .cell-main{flex-direction:column;gap:1px;max-width:100%}
+ [data-view=compact] #matrix .action-icon{width:20px;height:20px;font-size:.9rem}
+ [data-view=compact] #matrix .action-title{display:none}
+ [data-view=compact] #matrix .short-action{display:block;font-size:.63rem;overflow-wrap:anywhere;max-width:100%}
+ [data-view=compact] #matrix .level-line{font-size:.79rem;white-space:nowrap;justify-content:center;gap:2px;width:100%}
+ [data-view=compact] #matrix .level-track{display:none}
+ [data-view=compact] #matrix .color-line{justify-content:center;min-height:10px}
+ [data-view=compact] #matrix .color-value{display:none}
+ [data-view=compact] #matrix .swatch{width:12px;height:12px}
+ [data-view=compact] #matrix .cell-details{display:none}
+ [data-view=compact] #matrix .cell-source{justify-content:center;gap:2px}
+ [data-view=compact] #matrix .source-chip,[data-view=compact] #matrix .draft-chip{display:none}
+ [data-view=compact] #matrix .source-short,[data-view=compact] #matrix .draft-short{display:inline-block;font-size:.59rem;padding:1px 3px;border:1px solid var(--line);border-radius:4px}
+ [data-view=compact] #matrix .source-short.individual,[data-view=compact] #matrix .draft-short{color:var(--accent);border-color:var(--accent)}
+}
+@media(max-width:550px){
+ main{padding-bottom:115px}
+ .view-switch{flex-wrap:wrap}
+ .view-switch .seg{width:100%}
+ [data-view=compact] .legend .compact-key{display:inline}
+ [data-view=detail] #matrix th:first-child{width:37%}
+ [data-view=detail] #matrix .cell{padding:8px;min-height:106px}
+ .period-options button{font-size:.75rem}
+ .timeline span{font-size:.63rem}
+}
+@media(max-width:600px){[data-view=compact] .legend .compact-key{display:inline}}
+@media(max-width:360px){.brand .tag{display:block;width:max-content;margin-top:3px}.bottom-inner{flex-wrap:wrap}.bottom-inner #status{flex-basis:100%}.bottom-inner button{flex:1}}
+/* Function hierarchy in the common editor. */
+#editorBody .section{display:block;margin:0 0 14px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#editorBody .section+.section{padding:0}
+.section-toggle{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;border-radius:0;padding:12px;background:var(--bg)}
+.section-toggle .section-head{display:grid;gap:3px;flex:1;min-width:0}
+.section-toggle strong{color:var(--accent);font-size:1rem}
+.section-toggle .section-summary{font-size:.75rem;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.section-toggle .chevron{color:var(--accent);font-size:1.15rem}
+.section-content{display:grid;gap:12px;border-left:3px solid var(--accent);margin:0 12px 12px;padding:12px 0 0 12px}
+.section-content[hidden]{display:none}
+.section-content .field label{font-size:.86rem}
+#editorError:not(:empty){padding:8px;background:var(--accent-soft);border-radius:8px;margin-bottom:10px}
 </style>
 </head>
 <body>
 <main>
 <header><div class="brand">Lighting Studio <span class="tag">GUI-experiment</span></div><button id="theme" class="icon" aria-label="Växla tema">☀ Ljust</button></header>
 <div class="intro"><h1 id="roomTitle">Köket</h1><p class="muted">Testdata · Inga lampkommandon eller HA-anslutningar</p></div>
-<section class="card" aria-label="Belysningsschema">
+<section class="card" id="matrixCard" data-view="compact" aria-label="Belysningsschema">
 <div class="toolbar"><div class="field"><label for="room">Rum</label><select id="room"></select></div><div class="field"><label for="day">Dagstyp</label><select id="day"></select></div></div>
 <div class="seg" role="group" aria-label="Situation"><button id="presence" aria-pressed="true">Närvaro</button><button id="absence" aria-pressed="false">Tomt rum</button></div>
 <div id="timeline" class="timeline" aria-label="Dygnets perioder"></div><div class="ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-<div class="period-picker" aria-label="Välj period på liten skärm"><label>Visa period</label><div class="period-options" id="periodOptions" role="group" aria-label="Dygnsperiod"></div></div>
+<div class="view-switch"><strong>Visning</strong><div class="seg" role="group" aria-label="Visningsläge"><button id="compact" aria-pressed="true"><span aria-hidden="true">▦</span>Matris</button><button id="detail" aria-pressed="false"><span aria-hidden="true">☷</span>Detaljer</button></div></div>
+<div class="period-picker" aria-label="Välj period i detaljvyn"><label>Visa period</label><div class="period-options" id="periodOptions" role="group" aria-label="Dygnsperiod"></div></div>
 <div class="tablewrap"><table id="matrix"></table></div>
-<div class="legend"><span>Nivåstapel = inställd ljusstyrka</span><span>Färgprov = vald ljusfärg</span><span>Individuellt = minst ett eget fält</span></div>
+<div class="legend"><span>Nivåstapel = inställd ljusstyrka</span><span>Färgprov = vald ljusfärg</span><span>Individuellt = minst ett eget fält</span><span class="compact-key">Ä = ärvt · I = individuellt · V = vilande · * = osparat</span></div>
 <p class="statusline" id="periodNote"></p>
 </section>
 <section class="card" aria-label="Rumsinställningar"><h2>Rumsinställningar</h2><div id="roomMeta" class="room-meta"></div>
@@ -111,7 +177,7 @@ const fieldNames={action:"Åtgärd",level:"Ljusstyrka",colorMode:"Ljusfärg",kel
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b); // normalized sparse keys below
 const ordered=o=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a.localeCompare(b)));
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
-let state={room:"kitchen",day:"workday",mode:"presence",period:"day",saved:{},draft:{},revision:0,edit:null};
+let state={room:"kitchen",day:"workday",mode:"presence",view:"compact",period:"day",saved:{},draft:{},revision:0,edit:null};
 function schedule(r,d){let weekend=["holiday","weekend","before_workday"].includes(d);let times={morning:weekend?"08:00":"06:00",day:weekend?"10:00":"08:00",evening:"18:00",night:"23:00"};if(!rooms[r].optional)times={day:weekend?"08:00":"07:00",night:"22:00"};return times}
 function key(r,d,l,p,m){return [r,d,l,p,m].join("|")}
 function split(k){return k.split("|")}
@@ -160,30 +226,33 @@ function summary(a,l,m,r,p,d){
  if(f.includes("lux"))details.push(a.lux==="dark"?"Vid mörker":"Oavsett ljus");
  if(f.includes("delay"))details.push(humanDelay(a.delay));
  if(f.includes("transition"))details.push("Övergång "+a.transition+" sek");
- return {title,symbol,cls,color,swatch,level,details};
+ const short={settings:"Tänd",dim:"Dimra",on:"Tänd",restore:"Återst.",previous:"Tidigare",save:"Spara/av",off:"Av",manual:"Manuell",none:"Oförändr.",scene:"Scen",base:"Grund",schedule:"Schema"};
+ return {title,short:cls==="scene"&&a.action==="none"?"Via scen":short[a.action],symbol,cls,color,swatch,level,details};
 }
 function cellMarkup(l,p,m){
  let r=state.room,d=state.day,k=key(r,d,l.id,p,m),a=effective(r,d,l,p,m),s=summary(a,l,m,r,p,d),individual=Object.keys(state.draft[k]||{}).length>0,dirty=!equal(ordered(state.saved[k]||{}),ordered(state.draft[k]||{}));
  let activeOwn=Object.keys(state.draft[k]||{}).some(f=>relevant(a,l,m).includes(f)),source=activeOwn?"Individuellt":individual?"Ärvt · vilande":"Ärvt",aria=[l.name,periods[p],labels[a.action],s.level!==null?s.level+" %":"",s.color,...s.details,source,dirty?"Osparad":""].filter(Boolean).join(" · ");
- return '<button class="cell '+s.cls+'" data-cell="'+l.id+'|'+p+'" data-dirty="'+dirty+'" aria-label="'+esc(aria)+'"><span class="cell-main"><span class="action-icon" aria-hidden="true">'+s.symbol+'</span><span class="action-title">'+esc(s.title)+'</span></span>'+
+ return '<button class="cell '+s.cls+'" data-cell="'+l.id+'|'+p+'" data-dirty="'+dirty+'" aria-label="'+esc(aria)+'"><span class="cell-main"><span class="action-icon" aria-hidden="true">'+s.symbol+'</span><span class="action-title">'+esc(s.title)+'</span><span class="short-action" aria-hidden="true">'+esc(s.short)+'</span></span>'+
  (s.level===null?"":'<span class="level-line"><span>'+s.level+' %</span><span class="level-track" aria-hidden="true"><span style="width:'+s.level+'%"></span></span></span>')+
- (s.color?'<span class="color-line">'+(s.swatch?'<span class="swatch" aria-hidden="true" style="--swatch:'+esc(s.swatch)+'"></span>':"")+esc(s.color)+'</span>':"")+
- (s.details.length?'<span class="cell-details">'+s.details.map(x=>'<span>'+esc(x)+'</span>').join("")+'</span>':"")+
- '<span class="cell-source"><span class="source-chip '+(activeOwn?"individual":"")+'">'+source+'</span>'+(dirty?'<span class="draft-chip">Osparad</span>':"")+'</span></button>';
+ (s.color?'<span class="color-line">'+(s.swatch?'<span class="swatch" aria-hidden="true" style="--swatch:'+esc(s.swatch)+'"></span>':"")+'<span class="color-value">'+esc(s.color)+'</span></span>':"")+
+ (s.details.length?'<span class="cell-details">'+s.details.map(x=>'<span data-secondary="'+(x.startsWith("Övergång")||x==="Vid mörker"||x==="Oavsett ljus")+'">'+esc(x)+'</span>').join("")+'</span>':"")+
+ '<span class="cell-source"><span class="source-chip '+(activeOwn?"individual":"")+'">'+source+'</span>'+'<span class="source-short '+(activeOwn?"individual":"")+'" aria-hidden="true">'+(activeOwn?"I":individual?"V":"Ä")+'</span>'+(dirty?'<span class="draft-chip">Osparad</span><span class="draft-short" aria-hidden="true">*</span>':"")+'</span></button>';
 }
 function dirtyKeys(){return [...new Set([...Object.keys(state.saved),...Object.keys(state.draft)])].filter(k=>!equal(ordered(state.saved[k]||{}),ordered(state.draft[k]||{})))}
 function render(){
  let r=rooms[state.room],sched=schedule(state.room,state.day),pkeys=Object.keys(sched);
  $("roomTitle").textContent=r.name;$("room").value=state.room;$("day").value=state.day;
  for(let m of ["presence","absence"])$(m).setAttribute("aria-pressed",state.mode===m);
+ $("matrixCard").dataset.view=state.view;
+ for(let v of ["compact","detail"])$(v).setAttribute("aria-pressed",state.view===v);
  let starts=pkeys.map(p=>[p,Number(sched[p].slice(0,2))*60+Number(sched[p].slice(3))]).sort((a,b)=>a[1]-b[1]);let segs=[[starts.at(-1)[0],starts[0][1]],...starts.map(([p,t],i)=>[p,(starts[i+1]?.[1]??1440)-t])];
- $("timeline").innerHTML=segs.filter(([,n])=>n>0).map(([p,n])=>'<span class="'+p+'" style="flex:'+n+' 1 0" title="'+periods[p]+'">'+(n<120?periods[p][0]:periods[p])+'</span>').join("");
+ $("timeline").innerHTML=segs.filter(([,n])=>n>0).map(([p,n])=>'<span class="'+p+'" style="flex:'+n+' 1 0" title="'+periods[p]+'">'+(n<=120?periods[p][0]:periods[p])+'</span>').join("");
  if(!pkeys.includes(state.period))state.period="day";
  $("periodOptions").style.setProperty("--periods",pkeys.length);
  $("periodOptions").innerHTML=pkeys.map(p=>'<button data-period="'+p+'" aria-pressed="'+(p===state.period)+'">'+periods[p]+'<small>'+sched[p]+'</small></button>').join("");
- var periodClass=p=>p===state.period?"":"period-other";
+ let visiblePeriods=state.view==="detail"?[state.period]:pkeys;
  $("matrix").style.setProperty("--periods",pkeys.length);
- $("matrix").innerHTML='<thead><tr><th scope="col">Lampa</th>'+pkeys.map(p=>'<th scope="col" class="'+periodClass(p)+'">'+periods[p]+'<small>'+sched[p]+'</small></th>').join("")+'</tr></thead><tbody>'+r.lamps.map(l=>'<tr><th scope="row"><button data-lamp="'+l.id+'">'+lampIcon(l)+'<span class="lamp-name">'+esc(l.name)+'<small>'+esc(l.cap.label)+'</small></span></button></th>'+pkeys.map(p=>'<td class="'+periodClass(p)+'">'+cellMarkup(l,p,state.mode)+'</td>').join("")+'</tr>').join("")+'</tbody>';
+ $("matrix").innerHTML='<thead><tr><th scope="col">Lampa</th>'+visiblePeriods.map(p=>'<th scope="col">'+periods[p]+'<small>'+sched[p]+'</small></th>').join("")+'</tr></thead><tbody>'+r.lamps.map(l=>'<tr><th scope="row"><button data-lamp="'+l.id+'">'+lampIcon(l)+'<span class="lamp-name">'+esc(l.name)+'<small>'+esc(l.cap.label)+'</small></span></button></th>'+visiblePeriods.map(p=>'<td>'+cellMarkup(l,p,state.mode)+'</td>').join("")+'</tr>').join("")+'</tbody>';
  $("periodNote").textContent=pkeys.length===2?"Morgon och kväll är avaktiverade i exemplet. Nattens slut följer nästa dags schema.":"Nattens slut följer nästa dags första aktiva period.";
  $("roomMeta").innerHTML=[["Närvarokälla",r.presence],["Ljussensor",r.sensor],["Ljusgränser",r.threshold],["Schema",pkeys.length+" aktiva perioder"]].map(([a,b])=>'<div><small>'+esc(a)+'</small>'+esc(b)+'</div>').join("");
  $("roomAdvanced").textContent="Testprofil: "+r.name+" · "+days[state.day]+". Gränser och scenmedlemmar är illustrativa, inte avlästa från Home Assistant.";
@@ -192,13 +261,16 @@ function render(){
 function show(dialog){dialog.showModal();document.body.classList.add("no-scroll")}
 function close(dialog){dialog.close()}
 function dialogClosed(){document.body.classList.remove("no-scroll")}
-function openCell(lid,p){let r=state.room,d=state.day,l=rooms[r].lamps.find(x=>x.id===lid);state.edit={r,d,l,p,patch:{}};for(let m of ["presence","absence"])state.edit.patch[m]=clone(state.draft[key(r,d,lid,p,m)]||{});$("editorTitle").textContent=l.name;$("editorContext").textContent=rooms[r].name+" · "+days[d]+" · "+periods[p]+" "+schedule(r,d)[p];renderEditor();show($("editor"));$("editorBody").scrollTop=0; if(state.mode==="absence")$("editorBody").querySelector('[data-section="absence"]').scrollIntoView({block:"start"});}
+function openCell(lid,p){let r=state.room,d=state.day,l=rooms[r].lamps.find(x=>x.id===lid);state.edit={r,d,l,p,patch:{},expanded:{presence:state.mode==="presence",absence:state.mode==="absence"},returnY:window.scrollY,returnX:window.scrollX};for(let m of ["presence","absence"])state.edit.patch[m]=clone(state.draft[key(r,d,lid,p,m)]||{});$("editorTitle").textContent=l.name;$("editorContext").textContent=rooms[r].name+" · "+days[d]+" · "+periods[p]+" "+schedule(r,d)[p];renderEditor();show($("editor"));$("editorBody").scrollTop=0;}
+function editorSummary(m){let e=state.edit,a=editValue(m),s=summary(a,e.l,m,e.r,e.p,e.d);return [s.title,s.level!==null?s.level+" %":"",s.color,...s.details].filter(Boolean).join(" · ")}
+function setExpanded(m,open){state.edit.expanded[m]=open;let b=$("toggle-"+m);b.setAttribute("aria-expanded",open);b.querySelector(".chevron").textContent=open?"⌄":"›";$("content-"+m).hidden=!open;}
+function refreshEditorSummary(m){$("summary-"+m).textContent=editorSummary(m)}
 function editValue(m){let e=state.edit;return {...fixture(e.r,e.l,e.p,m),...e.patch[m]}}
 function change(m,f,v){state.edit.patch[m][f]=v}
 function selectField(m,f,label,opts,v){return '<div class="field"><label for="'+m+'-'+f+'">'+label+'</label><select id="'+m+'-'+f+'" data-mode="'+m+'" data-field="'+f+'">'+opts.map(([k,t])=>'<option value="'+esc(k)+'" '+(k===v?"selected":"")+'>'+esc(t)+'</option>').join("")+'</select>'+source(m,f)+'</div>'}
 function source(m,f){let o=own(state.edit.patch[m],f);return '<div class="source" data-source="'+m+'|'+f+'"><span class="'+(o?"explicit":"")+'">'+(o?"Individuellt":"Från exempelprofilen")+'</span>'+(o?'<button class="quiet" data-reset="'+m+'|'+f+'">Återställ arv</button>':"")+'</div>'}
 function range(m,f,label,v,min,max,step,unit){return '<div class="field"><label for="'+m+'-'+f+'">'+label+'</label><div class="range-row"><input id="'+m+'-'+f+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" data-mode="'+m+'" data-field="'+f+'"><output id="'+m+'-'+f+'-value">'+v+' '+unit+'</output></div>'+source(m,f)+'</div>'}
-function renderEditor(){let e=state.edit,l=e.l;let scroll=$("editorBody").scrollTop;$("editorBody").innerHTML=["presence","absence"].map(m=>{let a=editValue(m),isP=m==="presence",isSettings=["settings","dim"].includes(a.action);let options=allowed[m].filter(x=>x!=="dim"||l.cap.dim).filter(x=>x!=="scene"||rooms[e.r].scenes.some(s=>s.members.includes(l.id)));let html='<section class="section" data-section="'+m+'"><h3>'+(isP?"Vid närvaro":"Vid tomt rum")+'</h3>'+selectField(m,"action","Åtgärd",options.map(x=>[x,labels[x]]),a.action);
+function renderEditor(){let e=state.edit,l=e.l;let scroll=$("editorBody").scrollTop;$("editorBody").innerHTML=["presence","absence"].map(m=>{let a=editValue(m),isP=m==="presence",isSettings=["settings","dim"].includes(a.action);let options=allowed[m].filter(x=>x!=="dim"||l.cap.dim).filter(x=>x!=="scene"||rooms[e.r].scenes.some(s=>s.members.includes(l.id)));let expanded=e.expanded[m];let html='<section class="section" data-section="'+m+'"><button class="section-toggle" id="toggle-'+m+'" data-toggle="'+m+'" aria-expanded="'+expanded+'" aria-controls="content-'+m+'"><span class="section-head"><strong>'+(isP?"Vid närvaro":"Vid tomt rum")+'</strong><span class="section-summary" id="summary-'+m+'">'+esc(editorSummary(m))+'</span></span><span class="chevron" aria-hidden="true">'+(expanded?"⌄":"›")+'</span></button><div class="section-content" id="content-'+m+'" '+(expanded?"":"hidden")+'>'+selectField(m,"action","Åtgärd",options.map(x=>[x,labels[x]]),a.action);
  if(isSettings){if(l.cap.dim)html+=range(m,"level","Ljusstyrka",a.level,1,100,1,"%");
  if(l.cap.kelvin||l.cap.rgb){html+=selectField(m,"colorMode","Ljusfärg",[["none","Oförändrad"],...(l.cap.kelvin?[["white","Färgtemperatur"]]:[]),...(l.cap.rgb?[["color","Färg"]]:[])],a.colorMode);if(a.colorMode==="white"&&l.cap.kelvin)html+=range(m,"kelvin","Färgtemperatur",a.kelvin,...l.cap.kelvin,50,"K");if(a.colorMode==="color"&&l.cap.rgb)html+='<div class="field"><label for="'+m+'-rgb">Färg</label><div class="color-row"><input type="color" id="'+m+'-rgb" data-mode="'+m+'" data-field="rgb" value="'+esc(a.rgb)+'"><output id="'+m+'-rgb-value">'+esc(a.rgb)+'</output></div>'+source(m,"rgb")+'</div>'}
  if(l.cap.transition)html+=range(m,"transition","Övergång",a.transition,0,600,1,"sek");
@@ -211,11 +283,11 @@ function renderEditor(){let e=state.edit,l=e.l;let scroll=$("editorBody").scroll
  if(["manual","none"].includes(a.action))html+='<p class="hint">'+(a.action==="manual"?"Ingen första automatisk tändning. Lampan kan fortfarande tändas manuellt.":"Ingen åtgärd vid denna situation.")+'</p>';
  if(isP&&relevant(a,l,m).includes("lux"))html+=selectField(m,"lux","Ljusvillkor",[["always","Oavsett ljusnivå"],["dark","Endast vid otillräckligt dagsljus"]],a.lux);
  if(!isP&&a.action!=="none")html+='<div class="field"><label>Fördröjning</label><div class="pair"><div class="field"><label for="'+m+'-minutes" class="hint">Minuter</label><input id="'+m+'-minutes" type="number" min="0" max="1440" step="1" value="'+Math.floor(a.delay/60)+'" data-delay="min"></div><div class="field"><label for="'+m+'-seconds" class="hint">Sekunder</label><input id="'+m+'-seconds" type="number" min="0" max="59" step="1" value="'+a.delay%60+'" data-delay="sec"></div></div><output id="delay-total">Totalt '+humanDelay(a.delay)+'</output>'+source(m,"delay")+'</div>';
- html+='<button class="quiet" data-reset-all="'+m+'">Återställ hela '+(isP?"närvaron":"frånvaron")+' till arv</button></section>';return html}).join("")+'<p class="warning" id="editorError" role="alert"></p>';
+ html+='<button class="quiet" data-reset-all="'+m+'">Återställ hela '+(isP?"närvaron":"frånvaron")+' till arv</button></div></section>';return html}).join("")+'<p class="warning" id="editorError" role="alert"></p>';
  $("editorBody").scrollTop=scroll;
 }
 function validPatch(e,m){let a=editValue(m),l=e.l;let f=relevant(a,l,m);if(a.action==="scene"&&!rooms[e.r].scenes.some(s=>s.id===a.scene&&s.members.includes(l.id)))return "Välj en giltig scen.";if(f.includes("level")&&(!Number.isInteger(a.level)||a.level<1||a.level>100))return "Ogiltig ljusstyrka.";if(f.includes("kelvin")&&(!l.cap.kelvin||a.kelvin<l.cap.kelvin[0]||a.kelvin>l.cap.kelvin[1]))return "Ogiltig färgtemperatur.";if(f.includes("rgb")&&(!l.cap.rgb||!/^#[0-9a-f]{6}$/i.test(a.rgb)))return "Ogiltig färg.";if((f.includes("delay")||own(e.patch[m],"delay"))&&(!Number.isInteger(a.delay)||a.delay<0||a.delay>86400))return "Fördröjningen måste vara 0–1440 minuter.";if(f.includes("transition")&&(!Number.isInteger(a.transition)||a.transition<0||a.transition>600))return "Ogiltig övergång.";return ""}
-function accept(){let e=state.edit;for(let m of ["presence","absence"]){let err=validPatch(e,m);if(err){$("editorError").textContent=err;return}}let next=clone(state.draft);for(let m of ["presence","absence"]){let k=key(e.r,e.d,e.l.id,e.p,m),p=ordered(e.patch[m]);if(Object.keys(p).length)next[k]=p;else delete next[k]}state.draft=next;close($("editor"));render();$("matrix").querySelector('[data-cell="'+e.l.id+"|"+e.p+'"]')?.focus()}
+function accept(){let e=state.edit;for(let m of ["presence","absence"]){let err=validPatch(e,m);if(err){setExpanded(m,true);$("editorError").textContent=err;$("editorError").scrollIntoView({block:"nearest"});return}}let next=clone(state.draft);for(let m of ["presence","absence"]){let k=key(e.r,e.d,e.l.id,e.p,m),p=ordered(e.patch[m]);if(Object.keys(p).length)next[k]=p;else delete next[k]}state.draft=next;render();close($("editor"))}
 function sceneIssues(){let issues=[];for(let [r,room] of Object.entries(rooms))for(let d of Object.keys(days))for(let p of Object.keys(schedule(r,d)))for(let m of ["presence","absence"]){
  let actions=room.lamps.map(l=>[l,effective(r,d,l,p,m)]);let picked=new Set(actions.filter(([,a])=>a.action==="scene").map(([,a])=>a.scene));
  for(let id of picked){let s=room.scenes.find(x=>x.id===id);if(!s){issues.push("Okänd scen");continue}let conflict=actions.filter(([l,a])=>s.members.includes(l.id)&&!(a.action==="scene"&&a.scene===id)&&a.action!=="none");let sceneActions=actions.filter(([l,a])=>s.members.includes(l.id)&&a.action==="scene"&&a.scene===id);let timingConflict=sceneActions.some(([,a])=>m==="presence"?a.lux!==sceneActions[0][1].lux:a.delay!==sceneActions[0][1].delay);
@@ -224,17 +296,18 @@ function sceneIssues(){let issues=[];for(let [r,room] of Object.entries(rooms))f
 function describe(a,l,m){let f=relevant(a,l,m);return [labels[a.action],...(f.includes("level")?[a.level+" %"]:[]),...(f.includes("kelvin")?[a.kelvin+" K"]:[]),...(f.includes("rgb")?[a.rgb]:[]),...(f.includes("transition")?["Övergång "+a.transition+" sek"]:[]),...(f.includes("scene")?["Scen "+a.scene]:[]),...(f.includes("delay")?[humanDelay(a.delay)]:[]),...(f.includes("lux")?[a.lux==="dark"?"Vid mörker":"Oavsett ljus"]:[]),...(f.includes("dimScope")?[a.dimScope==="all"?"Tillåt tändning":"Endast tänd lampa"]:[])].join(" · ")}
 function openReview(){let issues=sceneIssues();$("reviewBody").innerHTML='<p class="hint">En gemensam testrevision. Sparas endast i sidans minne; ingen HA-konfiguration ändras. Laddar du om sidan återställs testdata.</p>'+dirtyKeys().map(k=>{let [r,d,lid,p,m]=split(k),l=rooms[r].lamps.find(x=>x.id===lid),before=effective(r,d,l,p,m,state.saved),after=effective(r,d,l,p,m,state.draft);return '<div class="review-item"><strong>'+esc(rooms[r].name+" · "+l.name+" · "+days[d]+" · "+periods[p]+" · "+(m==="presence"?"Närvaro":"Tomt rum"))+'</strong><p>'+esc(describe(before,l,m))+'</p><p>→ '+esc(describe(after,l,m))+'</p><small>Individuella fält: '+esc(Object.keys(state.saved[k]||{}).map(f=>fieldNames[f]||f).join(", ")||"Inga")+' → '+esc(Object.keys(state.draft[k]||{}).map(f=>fieldNames[f]||f).join(", ")||"Inga")+'</small></div>'}).join("")+issues.map(x=>'<p class="warning" role="alert">'+esc(x)+'</p>').join("");$("commit").disabled=!!issues.length;show($("review"))}
 $("room").innerHTML=Object.entries(rooms).map(([k,r])=>'<option value="'+k+'">'+r.name+'</option>').join("");$("day").innerHTML=Object.entries(days).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("");
+for(let v of ["compact","detail"])$(v).addEventListener("click",()=>{state.view=v;render()});
 $("periodOptions").addEventListener("click",e=>{let b=e.target.closest("[data-period]");if(!b)return;state.period=b.dataset.period;render();$("periodOptions").querySelector('[data-period="'+state.period+'"]').focus()});
 $("room").addEventListener("change",e=>{state.room=e.target.value;render()});$("day").addEventListener("change",e=>{state.day=e.target.value;render()});
 for(let m of ["presence","absence"])$(m).addEventListener("click",()=>{state.mode=m;render()});
 $("theme").addEventListener("click",()=>{let light=document.documentElement.dataset.theme==="dark";document.documentElement.dataset.theme=light?"light":"dark";$("theme").textContent=light?"☾ Mörkt":"☀ Ljust"});
 $("matrix").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;if(b.dataset.cell)openCell(...b.dataset.cell.split("|"));else if(b.dataset.lamp){let l=rooms[state.room].lamps.find(x=>x.id===b.dataset.lamp);$("infoTitle").textContent=l.name;$("infoBody").innerHTML='<p>'+esc(l.cap.label)+'</p><p class="hint">Exempelprofilen anger standardvärden. Ändra individuell åtgärd och ljusinställningar via respektive periodruta. Gruppmedlemskap och faktisk HA-kapacitet valideras inte här.</p>';show($("info"))}});
-$("editorBody").addEventListener("input",e=>{let t=e.target,m=t.dataset.mode,f=t.dataset.field;if(t.dataset.delay){let min=$("absence-minutes"),sec=$("absence-seconds");let valid=min.value!==""&&sec.value!==""&&min.validity.valid&&sec.validity.valid;let n=valid?Number(min.value)*60+Number(sec.value):NaN;change("absence","delay",n);$("delay-total").textContent=Number.isFinite(n)?"Totalt "+humanDelay(n):"Ogiltig fördröjning";refreshSource("absence","delay");return}if(!m||t.tagName==="SELECT")return;let v=t.type==="range"?Number(t.value):t.value;change(m,f,v);let o=$(m+"-"+f+"-value");if(o)o.textContent=v+(f==="level"?" %":f==="kelvin"?" K":f==="transition"?" sek":"");refreshSource(m,f)});
+$("editorBody").addEventListener("input",e=>{let t=e.target,m=t.dataset.mode,f=t.dataset.field;if(t.dataset.delay){let min=$("absence-minutes"),sec=$("absence-seconds");let valid=min.value!==""&&sec.value!==""&&min.validity.valid&&sec.validity.valid;let n=valid?Number(min.value)*60+Number(sec.value):NaN;change("absence","delay",n);$("delay-total").textContent=Number.isFinite(n)?"Totalt "+humanDelay(n):"Ogiltig fördröjning";refreshSource("absence","delay");refreshEditorSummary("absence");return}if(!m||t.tagName==="SELECT")return;let v=t.type==="range"?Number(t.value):t.value;change(m,f,v);let o=$(m+"-"+f+"-value");if(o)o.textContent=v+(f==="level"?" %":f==="kelvin"?" K":f==="transition"?" sek":"");refreshSource(m,f);refreshEditorSummary(m)});
 function refreshSource(m,f){let node=$("editorBody").querySelector('[data-source="'+m+'|'+f+'"]');if(node)node.outerHTML=source(m,f)}
 $("editorBody").addEventListener("change",e=>{let t=e.target;if(t.tagName==="SELECT"&&t.dataset.mode){change(t.dataset.mode,t.dataset.field,t.value);renderEditor();$(t.id)?.focus()}});
-$("editorBody").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;if(b.dataset.reset){let [m,f]=b.dataset.reset.split("|");delete state.edit.patch[m][f];renderEditor();$(m+"-"+f)?.focus()}else if(b.dataset.resetAll){state.edit.patch[b.dataset.resetAll]={};renderEditor();$(b.dataset.resetAll+"-action").focus()}else if(b.dataset.read){let m=b.dataset.read,l=state.edit.l;if(l.cap.dim)change(m,"level",35);if(l.cap.kelvin){change(m,"colorMode","white");change(m,"kelvin",Math.max(l.cap.kelvin[0],2700))}renderEditor();$(m+"-action").focus()}});
+$("editorBody").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;if(b.dataset.toggle){let m=b.dataset.toggle;setExpanded(m,!state.edit.expanded[m]);return}if(b.dataset.reset){let [m,f]=b.dataset.reset.split("|");delete state.edit.patch[m][f];renderEditor();$(m+"-"+f)?.focus()}else if(b.dataset.resetAll){state.edit.patch[b.dataset.resetAll]={};renderEditor();$(b.dataset.resetAll+"-action").focus()}else if(b.dataset.read){let m=b.dataset.read,l=state.edit.l;if(l.cap.dim)change(m,"level",35);if(l.cap.kelvin){change(m,"colorMode","white");change(m,"kelvin",Math.max(l.cap.kelvin[0],2700))}renderEditor();$(m+"-action").focus()}});
 $("accept").addEventListener("click",accept);$("save").addEventListener("click",openReview);$("commit").addEventListener("click",()=>{if(sceneIssues().length||!dirtyKeys().length)return;state.saved=clone(state.draft);state.revision++;close($("review"));render()});$("undo").addEventListener("click",()=>{state.draft=clone(state.saved);render()});
-for(let d of document.querySelectorAll("dialog")){d.addEventListener("close",()=>{dialogClosed();if(d===$("editor"))state.edit=null});for(let b of d.querySelectorAll("[data-close]"))b.addEventListener("click",()=>close(d))}
+for(let d of document.querySelectorAll("dialog")){d.addEventListener("close",()=>{dialogClosed();if(d===$("editor")&&state.edit){let e=state.edit;state.edit=null;$("matrix").querySelector('[data-cell="'+e.l.id+"|"+e.p+'"]')?.focus({preventScroll:true});window.scrollTo(e.returnX,e.returnY);requestAnimationFrame(()=>{if(!$("editor").open){window.scrollTo(e.returnX,e.returnY)}})}});for(let b of d.querySelectorAll("[data-close]"))b.addEventListener("click",()=>close(d))}
 render();
 </script>
 </body>
