@@ -120,6 +120,21 @@ tbody th button{display:flex;align-items:center;gap:9px;padding:8px 4px;line-hei
 .section-content[hidden]{display:none}
 .section-content .field label{font-size:.86rem}
 #editorError:not(:empty){padding:8px;background:var(--accent-soft);border-radius:8px;margin-bottom:10px}
+/* Batch copy is deliberately separate from single-cell editing. */
+.matrix-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}
+.matrix-tools .statusline{flex:1;min-width:145px;margin:0}
+#copyOpen{font-size:.82rem;min-height:40px}
+.copy-group{border:0;border-left:3px solid var(--accent);margin:0 0 16px;padding:0 0 0 12px;min-width:0}
+.copy-group legend{font-weight:750;color:var(--accent);padding:0 5px}
+.copy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.copy-grid select{width:100%;min-width:0}
+.copy-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0}
+.copy-options label{display:flex;align-items:center;gap:7px;min-height:40px;padding:4px;background:var(--bg);border-radius:8px;overflow-wrap:anywhere;font-size:.84rem}
+.copy-options input{accent-color:var(--accent);flex-shrink:0;width:17px;height:17px}
+#copyPreview .review-item{font-size:.85rem}
+#copyStatus{font-weight:650;font-size:.85rem}
+#copySourceSummary{overflow-wrap:anywhere}
+@media(max-width:360px){.copy-grid{grid-template-columns:1fr}.copy-options{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -133,7 +148,7 @@ tbody th button{display:flex;align-items:center;gap:9px;padding:8px 4px;line-hei
 <div class="view-switch"><strong>Visning</strong><div class="seg" role="group" aria-label="Visningsläge"><button id="compact" aria-pressed="true"><span aria-hidden="true">▦</span>Matris</button><button id="detail" aria-pressed="false"><span aria-hidden="true">☷</span>Detaljer</button></div></div>
 <div class="period-picker" aria-label="Välj period i detaljvyn"><label>Visa period</label><div class="period-options" id="periodOptions" role="group" aria-label="Dygnsperiod"></div></div>
 <div class="tablewrap"><table id="matrix"></table></div>
-<p class="statusline" id="periodNote"></p>
+<div class="matrix-tools"><p class="statusline" id="periodNote"></p><button id="copyOpen">Kopiera beteende</button></div>
 </section>
 <section class="card" aria-label="Rumsinställningar"><h2>Rumsinställningar</h2><div id="roomMeta" class="room-meta"></div>
 <details><summary>Schema, dagsljus och skydd</summary><p class="hint" id="roomAdvanced"></p><p class="hint">I en senare integrerad version ligger sensorer, trösklar, husets standardvärden, schemaprofiler, nattspärr, guide, omstartsskydd och ägarskap här eller i befintliga vyer. De är inte skrivbara i denna prototyp.</p></details>
@@ -141,6 +156,11 @@ tbody th button{display:flex;align-items:center;gap:9px;padding:8px 4px;line-hei
 </main>
 <footer class="bottom"><div class="bottom-inner"><span id="status" role="status">✓ Sparat i testminnet</span><button id="undo" disabled>Ångra</button><button id="save" class="primary" disabled>Granska &amp; spara</button></div></footer>
 <dialog id="editor" aria-labelledby="editorTitle"><div class="dialog-head"><div><h2 id="editorTitle"></h2><small id="editorContext"></small></div><button data-close aria-label="Avbryt redigering">×</button></div><div class="dialog-body" id="editorBody"></div><div class="dialog-foot"><button data-close>Avbryt</button><button id="accept" class="primary">Klar</button></div></dialog>
+<dialog id="copyDialog" aria-labelledby="copyTitle"><div class="dialog-head"><div><h2 id="copyTitle">Kopiera beteende</h2><small id="copyContext"></small></div><button data-close aria-label="Avbryt kopiering">×</button></div><div class="dialog-body">
+<fieldset class="copy-group"><legend>Kopiera från</legend><div class="copy-grid"><div class="field"><label for="copyLamp">Lampa</label><select id="copyLamp"></select></div><div class="field"><label for="copyPeriod">Period</label><select id="copyPeriod"></select></div></div><p id="copySourceSummary" class="hint"></p></fieldset>
+<fieldset class="copy-group"><legend>Kopiera till</legend><div class="field"><strong>Lampor</strong><div id="copyLamps" class="copy-options"></div><button id="copyAllLamps" class="quiet" type="button">Välj alla lampor</button></div><div class="field"><strong>Perioder</strong><div id="copyPeriods" class="copy-options"></div><button id="copyAllPeriods" class="quiet" type="button">Välj alla perioder</button></div></fieldset>
+<fieldset class="copy-group"><legend>Förhandsgranskning</legend><p class="hint">Aktuella värden kopieras som individuella inställningar, även om källan är ärvd. Övriga fält och den andra situationen behålls.</p><p id="copyStatus" role="status"></p><div id="copyPreview"></div></fieldset>
+</div><div class="dialog-foot"><button data-close>Avbryt</button><button id="copyApply" class="primary" disabled>Lägg i utkast</button></div></dialog>
 <dialog id="review" aria-labelledby="reviewTitle"><div class="dialog-head"><h2 id="reviewTitle">Granska ändringar</h2><button data-close aria-label="Stäng granskning">×</button></div><div class="dialog-body" id="reviewBody"></div><div class="dialog-foot"><button data-close>Avbryt</button><button id="commit" class="primary">Spara testutkast</button></div></dialog>
 <dialog id="info" aria-labelledby="infoTitle"><div class="dialog-head"><h2 id="infoTitle"></h2><button data-close aria-label="Stäng">×</button></div><div class="dialog-body" id="infoBody"></div><div class="dialog-foot"><button data-close>Klar</button></div></dialog>
 <script>
@@ -163,7 +183,7 @@ const fieldNames={action:"Åtgärd",level:"Ljusstyrka",colorMode:"Ljusfärg",kel
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b); // normalized sparse keys below
 const ordered=o=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a.localeCompare(b)));
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
-let state={room:"kitchen",day:"workday",mode:"presence",view:"compact",period:"day",saved:{},draft:{},revision:0,edit:null};
+let state={room:"kitchen",day:"workday",mode:"presence",view:"compact",period:"day",saved:{},draft:{},revision:0,edit:null,copy:null};
 function schedule(r,d){let weekend=["holiday","weekend","before_workday"].includes(d);let times={morning:weekend?"08:00":"06:00",day:weekend?"10:00":"08:00",evening:"18:00",night:"23:00"};if(!rooms[r].optional)times={day:weekend?"08:00":"07:00",night:"22:00"};return times}
 function key(r,d,l,p,m){return [r,d,l,p,m].join("|")}
 function split(k){return k.split("|")}
@@ -274,12 +294,82 @@ function renderEditor(){let e=state.edit,l=e.l;let scroll=$("editorBody").scroll
 }
 function validPatch(e,m){let a=editValue(m),l=e.l;let f=relevant(a,l,m);if(a.action==="scene"&&!rooms[e.r].scenes.some(s=>s.id===a.scene&&s.members.includes(l.id)))return "Välj en giltig scen.";if(f.includes("level")&&(!Number.isInteger(a.level)||a.level<1||a.level>100))return "Ogiltig ljusstyrka.";if(f.includes("kelvin")&&(!l.cap.kelvin||a.kelvin<l.cap.kelvin[0]||a.kelvin>l.cap.kelvin[1]))return "Ogiltig färgtemperatur.";if(f.includes("rgb")&&(!l.cap.rgb||!/^#[0-9a-f]{6}$/i.test(a.rgb)))return "Ogiltig färg.";if((f.includes("delay")||own(e.patch[m],"delay"))&&(!Number.isInteger(a.delay)||a.delay<0||a.delay>86400))return "Fördröjningen måste vara 0–1440 minuter.";if(f.includes("transition")&&(!Number.isInteger(a.transition)||a.transition<0||a.transition>600))return "Ogiltig övergång.";return ""}
 function accept(){let e=state.edit;for(let m of ["presence","absence"]){let err=validPatch(e,m);if(err){setExpanded(m,true);$("editorError").textContent=err;$("editorError").scrollIntoView({block:"nearest"});return}}let next=clone(state.draft);for(let m of ["presence","absence"]){let k=key(e.r,e.d,e.l.id,e.p,m),p=ordered(e.patch[m]);if(Object.keys(p).length)next[k]=p;else delete next[k]}state.draft=next;render();close($("editor"))}
-function sceneIssues(){let issues=[];for(let [r,room] of Object.entries(rooms))for(let d of Object.keys(days))for(let p of Object.keys(schedule(r,d)))for(let m of ["presence","absence"]){
- let actions=room.lamps.map(l=>[l,effective(r,d,l,p,m)]);let picked=new Set(actions.filter(([,a])=>a.action==="scene").map(([,a])=>a.scene));
+function sceneIssues(patch=state.draft){let issues=[];for(let [r,room] of Object.entries(rooms))for(let d of Object.keys(days))for(let p of Object.keys(schedule(r,d)))for(let m of ["presence","absence"]){
+ let actions=room.lamps.map(l=>[l,effective(r,d,l,p,m,patch)]);let picked=new Set(actions.filter(([,a])=>a.action==="scene").map(([,a])=>a.scene));
  for(let id of picked){let s=room.scenes.find(x=>x.id===id);if(!s){issues.push("Okänd scen");continue}let conflict=actions.filter(([l,a])=>s.members.includes(l.id)&&!(a.action==="scene"&&a.scene===id)&&a.action!=="none");let sceneActions=actions.filter(([l,a])=>s.members.includes(l.id)&&a.action==="scene"&&a.scene===id);let timingConflict=sceneActions.some(([,a])=>m==="presence"?a.lux!==sceneActions[0][1].lux:a.delay!==sceneActions[0][1].delay);
  if(conflict.length||timingConflict)issues.push(room.name+" · "+days[d]+" · "+periods[p]+" · "+(m==="presence"?"Närvaro":"Tomt rum")+": "+s.name+(conflict.length?" krockar med "+conflict.map(([l])=>l.name).join(", "):"")+(timingConflict?" – scenens ljusvillkor eller fördröjning måste vara gemensam.":"."));
  }}return issues}
-function describe(a,l,m){let f=relevant(a,l,m);return [labels[a.action],...(f.includes("level")?[a.level+" %"]:[]),...(f.includes("kelvin")?[a.kelvin+" K"]:[]),...(f.includes("rgb")?[a.rgb]:[]),...(f.includes("transition")?["Övergång "+a.transition+" sek"]:[]),...(f.includes("scene")?["Scen "+a.scene]:[]),...(f.includes("delay")?[humanDelay(a.delay)]:[]),...(f.includes("lux")?[a.lux==="dark"?"Vid mörker":"Oavsett ljus"]:[]),...(f.includes("dimScope")?[a.dimScope==="all"?"Tillåt tändning":"Endast tänd lampa"]:[])].join(" · ")}
+function describe(a,l,m){let f=relevant(a,l,m);return [labels[a.action],...(f.includes("level")?[a.level+" %"]:[]),...(f.includes("kelvin")?[a.kelvin+" K"]:[]),...(f.includes("rgb")?[a.rgb]:[]),...(f.includes("colorMode")&&a.colorMode==="none"?["Oförändrad färg"]:[]),...(f.includes("transition")?["Övergång "+a.transition+" sek"]:[]),...(f.includes("scene")?["Scen "+a.scene]:[]),...(f.includes("delay")?[humanDelay(a.delay)]:[]),...(f.includes("lux")?[a.lux==="dark"?"Vid mörker":"Oavsett ljus"]:[]),...(f.includes("dimScope")?[a.dimScope==="all"?"Tillåt tändning":"Endast tänd lampa"]:[])].join(" · ")}
+// Only independent, compatible behaviour is copied. The source and unrelated
+// sparse fields are never mutated; scene membership is not guessed.
+function copyPlan(){
+ const {r,d,m}=state.copy,room=rooms[r],src=room.lamps.find(l=>l.id===$("copyLamp").value),p=$("copyPeriod").value;
+ const a=effective(r,d,src,p,m),fields=relevant(a,src,m),next=clone(state.draft),rows=[],errors=[];
+ const lampIds=[...$("copyLamps").querySelectorAll("input:checked")].map(x=>x.value);
+ const ps=[...$("copyPeriods").querySelectorAll("input:checked")].map(x=>x.value);
+ if(["scene","schedule"].includes(a.action))errors.push("Scener och schemats scen måste hanteras individuellt.");
+ // A source with no direct action can still be controlled by a scene.
+ const sceneTouches=(l,period)=>room.lamps.some(other=>{
+   const v=effective(r,d,other,period,m);
+   return v.action==="scene"&&room.scenes.some(sc=>sc.id===v.scene&&sc.members.includes(l.id));
+ });
+ if(sceneTouches(src,p))errors.push("Källan påverkas av en scen och kan inte kopieras separat.");
+ for(const l of room.lamps.filter(l=>lampIds.includes(l.id)))for(const period of ps){
+   if(l.id===src.id&&period===p)continue;
+   const k=key(r,d,l.id,period,m),before=effective(r,d,l,period,m);
+   let candidate={...state.draft[k]};
+   for(const f of fields)candidate[f]=a[f];
+   const after={...fixture(r,l,period,m),...candidate};
+   const targetFields=relevant(after,l,m);
+   let reason="";
+   if(["scene","schedule"].includes(before.action)||sceneTouches(l,period))reason="Scenberörd cell redigeras individuellt.";
+   else if(!allowed[m].includes(a.action)||(a.action==="dim"&&!l.cap.dim)||!equal([...fields].sort(),[...targetFields].sort()))reason="Olika lampkapacitet – alla inställningar kan inte kopieras.";
+   else if(fields.includes("kelvin")&&(!l.cap.kelvin||a.kelvin<l.cap.kelvin[0]||a.kelvin>l.cap.kelvin[1]))reason="Färgtemperaturen stöds inte.";
+   else if(fields.includes("rgb")&&!l.cap.rgb)reason="Färgen stöds inte.";
+   const changed=!equal(ordered(state.draft[k]||{}),ordered(candidate));
+   rows.push({l,period,before,after,reason,changed});
+   if(!reason&&changed)next[k]=ordered(candidate);
+ }
+ if(rows.some(row=>row.reason))errors.push("Avmarkera inkompatibla mål. Ingen delkopiering görs.");
+ // Keep the existing final review guard, but block newly introduced conflicts here too.
+ const oldIssues=new Set(sceneIssues());
+ if(sceneIssues(next).some(issue=>!oldIssues.has(issue)))errors.push("Kopieringen skulle skapa en scenkonflikt.");
+ return {src,p,a,next,rows,errors,count:rows.filter(row=>row.changed&&!row.reason).length,m};
+}
+function refreshCopy(){
+ const plan=copyPlan();
+ $("copySourceSummary").textContent=describe(plan.a,plan.src,plan.m);
+ $("copyStatus").textContent=plan.rows.length?plan.count+" ändringar av "+plan.rows.length+" målceller":"Välj lampor och perioder (källcellen ingår inte).";
+ $("copyPreview").innerHTML=plan.errors.map(e=>'<p class="warning" role="alert">'+esc(e)+'</p>').join("")+plan.rows.map(row=>'<div class="review-item"><strong>'+esc(row.l.name+" · "+periods[row.period])+'</strong><p>'+esc(describe(row.before,row.l,plan.m))+'</p>'+(row.reason?'<p class="warning">'+esc(row.reason)+'</p>':row.changed?'<p>→ '+esc(describe(row.after,row.l,plan.m))+'</p><small>Kopierade fält blir individuella.</small>':'<p class="hint">Redan samma individuella värden</p>')+'</div>').join("");
+ for(const [button,group,noun] of [["copyAllLamps","copyLamps","lampor"],["copyAllPeriods","copyPeriods","perioder"]]){
+   $(button).textContent=[...$(group).querySelectorAll("input")].every(i=>i.checked)?"Avmarkera alla "+noun:"Välj alla "+noun;
+ }
+ $("copyApply").disabled=!!plan.errors.length||!plan.count;
+}
+function openCopy(){
+ const {room:r,day:d,mode:m,period:p}=state;
+ state.copy={r,d,m,returnY:scrollY,returnX:scrollX};
+ const lamps=rooms[r].lamps,ps=Object.keys(schedule(r,d));
+ $("copyContext").textContent=rooms[r].name+" · "+days[d]+" · "+(m==="presence"?"Närvaro":"Tomt rum");
+ $("copyLamp").innerHTML=lamps.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join("");
+ $("copyPeriod").innerHTML=ps.map(period=>'<option value="'+period+'">'+periods[period]+'</option>').join("");
+ $("copyPeriod").value=p;
+ $("copyLamps").innerHTML=lamps.map(l=>'<label><input type="checkbox" value="'+l.id+'">'+esc(l.name)+'</label>').join("");
+ $("copyPeriods").innerHTML=ps.map(period=>'<label><input type="checkbox" value="'+period+'" '+(period===p?"checked":"")+'>'+periods[period]+'</label>').join("");
+ refreshCopy();show($("copyDialog"));$("copyDialog").querySelector(".dialog-body").scrollTop=0;
+}
+$("copyOpen").addEventListener("click",openCopy);
+$("copyDialog").addEventListener("change",refreshCopy);
+for(const [button,group] of [["copyAllLamps","copyLamps"],["copyAllPeriods","copyPeriods"]])$(button).addEventListener("click",()=>{
+ const inputs=[...$(group).querySelectorAll("input")];
+ const checked=!inputs.every(i=>i.checked);for(const input of inputs)input.checked=checked;
+ refreshCopy();
+});
+$("copyApply").addEventListener("click",()=>{
+ const plan=copyPlan();if(plan.errors.length||!plan.count)return;
+ state.draft=plan.next;render();close($("copyDialog"));
+});
+$("copyDialog").addEventListener("close",()=>{const c=state.copy;state.copy=null;if(c){$("copyOpen").focus({preventScroll:true});window.scrollTo(c.returnX,c.returnY);requestAnimationFrame(()=>{if(!$("copyDialog").open)window.scrollTo(c.returnX,c.returnY)})}});
 function openReview(){let issues=sceneIssues();$("reviewBody").innerHTML='<p class="hint">En gemensam testrevision. Sparas endast i sidans minne; ingen HA-konfiguration ändras. Laddar du om sidan återställs testdata.</p>'+dirtyKeys().map(k=>{let [r,d,lid,p,m]=split(k),l=rooms[r].lamps.find(x=>x.id===lid),before=effective(r,d,l,p,m,state.saved),after=effective(r,d,l,p,m,state.draft);return '<div class="review-item"><strong>'+esc(rooms[r].name+" · "+l.name+" · "+days[d]+" · "+periods[p]+" · "+(m==="presence"?"Närvaro":"Tomt rum"))+'</strong><p>'+esc(describe(before,l,m))+'</p><p>→ '+esc(describe(after,l,m))+'</p><small>Individuella fält: '+esc(Object.keys(state.saved[k]||{}).map(f=>fieldNames[f]||f).join(", ")||"Inga")+' → '+esc(Object.keys(state.draft[k]||{}).map(f=>fieldNames[f]||f).join(", ")||"Inga")+'</small></div>'}).join("")+issues.map(x=>'<p class="warning" role="alert">'+esc(x)+'</p>').join("");$("commit").disabled=!!issues.length;show($("review"))}
 $("room").innerHTML=Object.entries(rooms).map(([k,r])=>'<option value="'+k+'">'+r.name+'</option>').join("");$("day").innerHTML=Object.entries(days).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("");
 for(let v of ["compact","detail"])$(v).addEventListener("click",()=>{state.view=v;render()});
