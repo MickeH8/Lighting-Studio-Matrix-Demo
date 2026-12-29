@@ -133,7 +133,13 @@ tbody th button{display:flex;align-items:center;gap:9px;padding:8px 4px;line-hei
 .copy-options input{accent-color:var(--accent);flex-shrink:0;width:17px;height:17px}
 #copyPreview .review-item{font-size:.85rem}
 #copyStatus{font-weight:650;font-size:.85rem}
-#copySourceSummary{overflow-wrap:anywhere}
+#copySourceSummary{overflow-wrap:anywhere;white-space:pre-line}
+#copyPeriodField[hidden],#copyLampField[hidden]{display:none}
+#copyMethod{width:100%;min-width:0}
+#copyPreview details{margin-top:8px;padding-top:8px}
+#copyPreview details summary{font-size:.87rem}
+#copyPreview details .review-item:last-child{border-bottom:0}
+#copyDays label{line-height:1.25}
 @media(max-width:360px){.copy-grid{grid-template-columns:1fr}.copy-options{grid-template-columns:1fr}}
 </style>
 </head>
@@ -157,8 +163,10 @@ tbody th button{display:flex;align-items:center;gap:9px;padding:8px 4px;line-hei
 <footer class="bottom"><div class="bottom-inner"><span id="status" role="status">✓ Sparat i testminnet</span><button id="undo" disabled>Ångra</button><button id="save" class="primary" disabled>Granska &amp; spara</button></div></footer>
 <dialog id="editor" aria-labelledby="editorTitle"><div class="dialog-head"><div><h2 id="editorTitle"></h2><small id="editorContext"></small></div><button data-close aria-label="Avbryt redigering">×</button></div><div class="dialog-body" id="editorBody"></div><div class="dialog-foot"><button data-close>Avbryt</button><button id="accept" class="primary">Klar</button></div></dialog>
 <dialog id="copyDialog" aria-labelledby="copyTitle"><div class="dialog-head"><div><h2 id="copyTitle">Kopiera beteende</h2><small id="copyContext"></small></div><button data-close aria-label="Avbryt kopiering">×</button></div><div class="dialog-body">
-<fieldset class="copy-group"><legend>Kopiera från</legend><div class="copy-grid"><div class="field"><label for="copyLamp">Lampa</label><select id="copyLamp"></select></div><div class="field"><label for="copyPeriod">Period</label><select id="copyPeriod"></select></div></div><p id="copySourceSummary" class="hint"></p></fieldset>
-<fieldset class="copy-group"><legend>Kopiera till</legend><div class="field"><strong>Lampor</strong><div id="copyLamps" class="copy-options"></div><button id="copyAllLamps" class="quiet" type="button">Välj alla lampor</button></div><div class="field"><strong>Perioder</strong><div id="copyPeriods" class="copy-options"></div><button id="copyAllPeriods" class="quiet" type="button">Välj alla perioder</button></div></fieldset>
+<fieldset class="copy-group"><legend>Kopiera från <span id="copySourceDay"></span></legend>
+<div class="field"><label for="copyMethod">Kopieringssätt</label><select id="copyMethod"><option value="single">En period</option><option value="matching">En lampas dygn</option><option value="room">Flera lampors dygn</option></select><p class="hint" id="copyMethodHint"></p></div>
+<div class="copy-grid"><div class="field" id="copyLampField"><label for="copyLamp">Lampa</label><select id="copyLamp"></select></div><div class="field" id="copyPeriodField"><label for="copyPeriod">Period</label><select id="copyPeriod"></select></div></div><p id="copySourceSummary" class="hint"></p></fieldset>
+<fieldset class="copy-group"><legend>Kopiera till</legend><div class="field"><strong>Lampor</strong><div id="copyLamps" class="copy-options"></div><button id="copyAllLamps" class="quiet" type="button">Välj alla lampor</button></div><div class="field"><strong>Perioder</strong><div id="copyPeriods" class="copy-options"></div><button id="copyAllPeriods" class="quiet" type="button">Välj alla perioder</button></div><div class="field"><strong>Dagstyper</strong><div id="copyDays" class="copy-options"></div><button id="copyAllDays" class="quiet" type="button">Välj alla dagstyper</button><p class="hint">Beteenden kopieras, schemats starttider behålls för varje dagstyp.</p></div></fieldset>
 <fieldset class="copy-group"><legend>Förhandsgranskning</legend><p class="hint">Aktuella värden kopieras som individuella inställningar, även om källan är ärvd. Övriga fält och den andra situationen behålls.</p><p id="copyStatus" role="status"></p><div id="copyPreview"></div></fieldset>
 </div><div class="dialog-foot"><button data-close>Avbryt</button><button id="copyApply" class="primary" disabled>Lägg i utkast</button></div></dialog>
 <dialog id="review" aria-labelledby="reviewTitle"><div class="dialog-head"><h2 id="reviewTitle">Granska ändringar</h2><button data-close aria-label="Stäng granskning">×</button></div><div class="dialog-body" id="reviewBody"></div><div class="dialog-foot"><button data-close>Avbryt</button><button id="commit" class="primary">Spara testutkast</button></div></dialog>
@@ -303,64 +311,98 @@ function describe(a,l,m){let f=relevant(a,l,m);return [labels[a.action],...(f.in
 // Only independent, compatible behaviour is copied. The source and unrelated
 // sparse fields are never mutated; scene membership is not guessed.
 function copyPlan(){
- const {r,d,m}=state.copy,room=rooms[r],src=room.lamps.find(l=>l.id===$("copyLamp").value),p=$("copyPeriod").value;
- const a=effective(r,d,src,p,m),fields=relevant(a,src,m),next=clone(state.draft),rows=[],errors=[];
- const lampIds=[...$("copyLamps").querySelectorAll("input:checked")].map(x=>x.value);
- const ps=[...$("copyPeriods").querySelectorAll("input:checked")].map(x=>x.value);
- if(["scene","schedule"].includes(a.action))errors.push("Scener och schemats scen måste hanteras individuellt.");
- // A source with no direct action can still be controlled by a scene.
- const sceneTouches=(l,period)=>room.lamps.some(other=>{
-   const v=effective(r,d,other,period,m);
+ const {r,d,m}=state.copy,room=rooms[r],src=room.lamps.find(l=>l.id===$("copyLamp").value),p=$("copyPeriod").value,method=$("copyMethod").value,matching=method!=="single",roomPattern=method==="room";
+ const next=clone(state.draft),rows=[],errors=[];
+ const checked=id=>[...$(id).querySelectorAll("input:checked")].map(x=>x.value);
+ const lampIds=checked("copyLamps"),ps=checked("copyPeriods"),dayIds=checked("copyDays");
+ const sourceSchedule=schedule(r,d);
+ const sceneTouches=(l,period,day)=>room.lamps.some(other=>{
+   const v=effective(r,day,other,period,m);
    return v.action==="scene"&&room.scenes.some(sc=>sc.id===v.scene&&sc.members.includes(l.id));
  });
- if(sceneTouches(src,p))errors.push("Källan påverkas av en scen och kan inte kopieras separat.");
- for(const l of room.lamps.filter(l=>lampIds.includes(l.id)))for(const period of ps){
-   if(l.id===src.id&&period===p)continue;
-   const k=key(r,d,l.id,period,m),before=effective(r,d,l,period,m);
+ const sourceLamps=roomPattern?room.lamps.filter(l=>lampIds.includes(l.id)):[src];
+ const sources=sourceLamps.flatMap(l=>(matching?ps:[p]).map(period=>{
+   if(!own(sourceSchedule,period))return {l,period,reason:"Källperioden är inte aktiv.",a:null};
+   const a=effective(r,d,l,period,m);
+   let reason="";
+   if(["scene","schedule"].includes(a.action))reason="Scener och schemats scen måste hanteras individuellt.";
+   else if(sceneTouches(l,period,d))reason="Källan påverkas av en scen och kan inte kopieras separat.";
+   return {l,period,a,fields:relevant(a,l,m),reason};
+ }));
+ for(const source of sources)if(source.reason)errors.push((roomPattern?source.l.name+" · ":"")+periods[source.period]+": "+source.reason);
+ for(const day of dayIds)for(const l of room.lamps.filter(l=>lampIds.includes(l.id)))for(const period of ps){
+   const source=sources.find(x=>x.l.id===(roomPattern?l.id:src.id)&&x.period===(matching?period:p));
+   // Only the exact source cell is excluded; same lamp/period on another day is a valid target.
+   if(day===d&&l.id===source.l.id&&period===source.period)continue;
+   const targetSchedule=schedule(r,day),time=targetSchedule[period];
+   if(!own(targetSchedule,period)||!source.a||source.reason){
+     rows.push({l,day,period,time,reason:!own(targetSchedule,period)?"Perioden är inte aktiv för vald dagstyp.":source.reason,changed:false});continue;
+   }
+   const {a,fields}=source,k=key(r,day,l.id,period,m),before=effective(r,day,l,period,m);
    let candidate={...state.draft[k]};
    for(const f of fields)candidate[f]=a[f];
    const after={...fixture(r,l,period,m),...candidate};
    const targetFields=relevant(after,l,m);
    let reason="";
-   if(["scene","schedule"].includes(before.action)||sceneTouches(l,period))reason="Scenberörd cell redigeras individuellt.";
+   if(["scene","schedule"].includes(before.action)||sceneTouches(l,period,day))reason="Scenberörd cell redigeras individuellt.";
    else if(!allowed[m].includes(a.action)||(a.action==="dim"&&!l.cap.dim)||!equal([...fields].sort(),[...targetFields].sort()))reason="Olika lampkapacitet – alla inställningar kan inte kopieras.";
    else if(fields.includes("kelvin")&&(!l.cap.kelvin||a.kelvin<l.cap.kelvin[0]||a.kelvin>l.cap.kelvin[1]))reason="Färgtemperaturen stöds inte.";
    else if(fields.includes("rgb")&&!l.cap.rgb)reason="Färgen stöds inte.";
    const changed=!equal(ordered(state.draft[k]||{}),ordered(candidate));
-   rows.push({l,period,before,after,reason,changed});
+   rows.push({l,day,period,time,before,after,reason,changed});
    if(!reason&&changed)next[k]=ordered(candidate);
  }
  if(rows.some(row=>row.reason))errors.push("Avmarkera inkompatibla mål. Ingen delkopiering görs.");
  // Keep the existing final review guard, but block newly introduced conflicts here too.
  const oldIssues=new Set(sceneIssues());
  if(sceneIssues(next).some(issue=>!oldIssues.has(issue)))errors.push("Kopieringen skulle skapa en scenkonflikt.");
- return {src,p,a,next,rows,errors,count:rows.filter(row=>row.changed&&!row.reason).length,m};
+ return {src,p,matching,roomPattern,sources,sourceSchedule,next,rows,errors,count:rows.filter(row=>row.changed&&!row.reason).length,m};
 }
 function refreshCopy(){
  const plan=copyPlan();
- $("copySourceSummary").textContent=describe(plan.a,plan.src,plan.m);
- $("copyStatus").textContent=plan.rows.length?plan.count+" ändringar av "+plan.rows.length+" målceller":"Välj lampor och perioder (källcellen ingår inte).";
- $("copyPreview").innerHTML=plan.errors.map(e=>'<p class="warning" role="alert">'+esc(e)+'</p>').join("")+plan.rows.map(row=>'<div class="review-item"><strong>'+esc(row.l.name+" · "+periods[row.period])+'</strong><p>'+esc(describe(row.before,row.l,plan.m))+'</p>'+(row.reason?'<p class="warning">'+esc(row.reason)+'</p>':row.changed?'<p>→ '+esc(describe(row.after,row.l,plan.m))+'</p><small>Kopierade fält blir individuella.</small>':'<p class="hint">Redan samma individuella värden</p>')+'</div>').join("");
- for(const [button,group,noun] of [["copyAllLamps","copyLamps","lampor"],["copyAllPeriods","copyPeriods","perioder"]]){
+ $("copyPeriodField").hidden=plan.matching;
+ $("copyLampField").hidden=plan.roomPattern;
+ $("copyMethodHint").textContent=plan.roomPattern?"Varje vald lampa behåller sitt eget beteende i motsvarande period på måldagarna.":plan.matching?"En lampas beteende kopieras period för period till valda lampor och dagstyper.":"Samma beteende kopieras till alla valda målceller.";
+ $("copySourceSummary").textContent=plan.roomPattern?"Välj de lampor och perioder som ska kopieras från "+days[state.copy.d]+".":plan.sources.map(source=>
+  periods[source.period]+" "+(plan.sourceSchedule[source.period]||"")+" · "+(source.a?describe(source.a,source.l,plan.m):source.reason)).join("\n");
+ $("copyStatus").textContent=plan.rows.length?plan.count+(plan.count===1?" ändring av ":" ändringar av ")+plan.rows.length+(plan.rows.length===1?" målcell":" målceller"):"Välj lampor, perioder och dagstyper (källcellen ingår inte).";
+ const previewRow=row=>'<div class="review-item"><strong>'+esc(row.l.name+" · "+periods[row.period]+(row.time?" "+row.time:""))+'</strong>'+(row.before?'<p>'+esc(describe(row.before,row.l,plan.m))+'</p>':"")+(row.reason?'<p class="warning">'+esc(row.reason)+'</p>':row.changed?'<p>→ '+esc(describe(row.after,row.l,plan.m))+'</p><small>Kopierade fält blir individuella.</small>':'<p class="hint">Redan samma individuella värden</p>')+'</div>';
+ const groups=Object.keys(days).map(day=>({day,rows:plan.rows.filter(row=>row.day===day)})).filter(g=>g.rows.length);
+ $("copyPreview").innerHTML=plan.errors.map(e=>'<p class="warning" role="alert">'+esc(e)+'</p>').join("")+groups.map((g,i)=>{
+  const changes=g.rows.filter(row=>row.changed&&!row.reason).length,blocked=g.rows.filter(row=>row.reason).length;
+  return '<details data-copy-day="'+g.day+'" '+(i===0||plan.rows.length<=12||blocked?"open":"")+'><summary>'+esc(days[g.day]+" · "+changes+" av "+g.rows.length+" ändras"+(blocked?" · "+blocked+" blockerade":""))+'</summary>'+g.rows.map(previewRow).join("")+'</details>';
+ }).join("");
+ for(const [button,group,noun] of [["copyAllLamps","copyLamps","lampor"],["copyAllPeriods","copyPeriods","perioder"],["copyAllDays","copyDays","dagstyper"]]){
    $(button).textContent=[...$(group).querySelectorAll("input")].every(i=>i.checked)?"Avmarkera alla "+noun:"Välj alla "+noun;
  }
  $("copyApply").disabled=!!plan.errors.length||!plan.count;
 }
 function openCopy(){
  const {room:r,day:d,mode:m,period:p}=state;
- state.copy={r,d,m,returnY:scrollY,returnX:scrollX};
- const lamps=rooms[r].lamps,ps=Object.keys(schedule(r,d));
+ state.copy={r,d,m,method:"single",returnY:scrollY,returnX:scrollX};
+ const lamps=rooms[r].lamps,sourceSchedule=schedule(r,d),ps=Object.keys(sourceSchedule);
+ const targetPeriods=Object.keys(periods).filter(period=>Object.keys(days).some(day=>own(schedule(r,day),period)));
+ $("copyMethod").value="single";
+ $("copySourceDay").textContent="· "+days[d];
  $("copyContext").textContent=rooms[r].name+" · "+days[d]+" · "+(m==="presence"?"Närvaro":"Tomt rum");
  $("copyLamp").innerHTML=lamps.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join("");
- $("copyPeriod").innerHTML=ps.map(period=>'<option value="'+period+'">'+periods[period]+'</option>').join("");
+ $("copyPeriod").innerHTML=ps.map(period=>'<option value="'+period+'">'+periods[period]+' · '+sourceSchedule[period]+'</option>').join("");
  $("copyPeriod").value=p;
  $("copyLamps").innerHTML=lamps.map(l=>'<label><input type="checkbox" value="'+l.id+'">'+esc(l.name)+'</label>').join("");
- $("copyPeriods").innerHTML=ps.map(period=>'<label><input type="checkbox" value="'+period+'" '+(period===p?"checked":"")+'>'+periods[period]+'</label>').join("");
+ $("copyPeriods").innerHTML=targetPeriods.map(period=>'<label><input type="checkbox" value="'+period+'" '+(period===p?"checked":"")+'>'+periods[period]+'</label>').join("");
+ $("copyDays").innerHTML=Object.entries(days).map(([day,name])=>'<label><input type="checkbox" value="'+day+'" '+(day===d?"checked":"")+'>'+esc(name)+'</label>').join("");
  refreshCopy();show($("copyDialog"));$("copyDialog").querySelector(".dialog-body").scrollTop=0;
 }
 $("copyOpen").addEventListener("click",openCopy);
-$("copyDialog").addEventListener("change",refreshCopy);
-for(const [button,group] of [["copyAllLamps","copyLamps"],["copyAllPeriods","copyPeriods"]])$(button).addEventListener("click",()=>{
+$("copyDialog").addEventListener("change",e=>{
+ if(e.target===$("copyMethod")){
+  const method=$("copyMethod").value,matching=method!=="single",wasMatching=state.copy.method!=="single",sourceSchedule=schedule(state.copy.r,state.copy.d);
+  if(matching!==wasMatching)for(const input of $("copyPeriods").querySelectorAll("input"))input.checked=matching?own(sourceSchedule,input.value):input.value===$("copyPeriod").value;
+  state.copy.method=method;
+ }
+ refreshCopy();
+});
+for(const [button,group] of [["copyAllLamps","copyLamps"],["copyAllPeriods","copyPeriods"],["copyAllDays","copyDays"]])$(button).addEventListener("click",()=>{
  const inputs=[...$(group).querySelectorAll("input")];
  const checked=!inputs.every(i=>i.checked);for(const input of inputs)input.checked=checked;
  refreshCopy();
